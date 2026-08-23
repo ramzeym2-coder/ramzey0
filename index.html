@@ -1,0 +1,476 @@
+from pathlib import Path
+
+html = r'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Our Story ❤️</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;overflow:hidden;background:radial-gradient(circle at 20% 20%,rgba(150,100,255,.15),transparent 35%),radial-gradient(circle at 80% 80%,rgba(255,100,180,.12),transparent 35%),#080812;color:white;font-family:"Segoe UI",Arial,sans-serif}
+body::before{content:"";position:fixed;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.8) 1px,transparent 1px);background-size:90px 90px;opacity:.12;pointer-events:none}
+.container{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:25px}
+.screen{width:min(700px,95vw);text-align:center;position:absolute;opacity:0;transform:translateY(25px);pointer-events:none;transition:opacity .6s ease,transform .6s ease}
+.screen.active{opacity:1;transform:translateY(0);pointer-events:auto}
+.heart,.final-heart{font-size:75px;color:#ff8fc7;text-shadow:0 0 20px rgba(255,100,190,.8),0 0 50px rgba(255,100,190,.4);margin-bottom:25px;animation:floating 3s ease-in-out infinite}
+@keyframes floating{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+h1{font-size:clamp(32px,6vw,52px);font-weight:600;margin-bottom:18px}
+.subtitle{color:#bcbcd0;font-size:18px;line-height:1.7;margin-bottom:35px}
+.main-button{border:none;padding:15px 40px;border-radius:999px;background:linear-gradient(135deg,#ff72b6,#a978ff);color:white;font-size:17px;font-weight:600;cursor:pointer;box-shadow:0 0 25px rgba(255,100,190,.3);transition:.25s ease}
+.main-button:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 0 35px rgba(255,100,190,.5)}
+.progress-text{color:#aaaabd;font-size:14px;margin-bottom:10px}
+.progress-bar{width:100%;height:5px;background:rgba(255,255,255,.08);border-radius:999px;margin-bottom:25px;overflow:hidden}
+#progressFill{width:4.76%;height:100%;background:linear-gradient(90deg,#ff72b6,#a978ff);transition:width .5s ease}
+.question-card{padding:40px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:28px;backdrop-filter:blur(18px);box-shadow:0 20px 80px rgba(0,0,0,.35)}
+.question-label{color:#ff91c9;font-size:12px;letter-spacing:3px;margin-bottom:18px}
+.question-card h2{font-size:clamp(23px,4vw,32px);line-height:1.35;margin-bottom:30px}
+.answers{display:grid;gap:12px}
+.answer-button{width:100%;padding:17px 20px;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:rgba(255,255,255,.05);color:white;font-size:16px;cursor:pointer;transition:.2s ease}
+.answer-button:hover{background:rgba(255,120,190,.12);border-color:rgba(255,120,190,.4);transform:translateY(-2px)}
+.answer-button:active{transform:scale(.98)}
+.text-answer input{width:100%;padding:17px 20px;border-radius:15px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25);color:white;outline:none;font-size:16px;transition:.2s ease}
+.text-answer input:focus{border-color:#ff82bd;box-shadow:0 0 20px rgba(255,100,180,.15)}
+.text-answer p{margin-top:12px;color:#88889c;font-size:13px}
+.hidden{display:none}
+.final-heart{margin-bottom:10px}
+.final-small{color:#ff91c9;letter-spacing:2px;font-size:14px;margin-bottom:20px}
+.final-message{color:#c8c8d8;font-size:17px;line-height:1.8}
+.final-message p{margin-bottom:20px}
+.final-message h2{color:white;font-size:clamp(25px,5vw,38px);line-height:1.4;margin:30px 0;text-shadow:0 0 25px rgba(255,100,190,.3)}
+.final-message .ending{color:#ff9bc9;font-size:20px}
+#final{max-height:90vh;overflow-y:auto;padding:20px 10px 40px}
+#final::-webkit-scrollbar{width:6px}
+#final::-webkit-scrollbar-track{background:transparent}
+#final::-webkit-scrollbar-thumb{background:rgba(255,145,201,.35);border-radius:10px}
+.send-area{margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,255,.08)}
+.send-status{margin-top:12px;color:#aaaabd;font-size:13px}
+@media(max-width:600px){.question-card{padding:25px 18px}.question-card h2{font-size:23px}.answer-button{padding:15px}}
+</style>
+</head>
+<body>
+<div class="stars"></div>
+
+<audio id="backgroundMusic" loop>
+    <source src="our-song.mp3" type="audio/mpeg">
+</audio>
+
+<main class="container">
+
+<section id="intro" class="screen active">
+    <div class="heart">♡</div>
+    <h1>I made something for you</h1>
+    <p class="subtitle">21 little questions.<br>No cheating 👀❤️</p>
+    <button id="startButton" class="main-button">Start</button>
+</section>
+
+<section id="quiz" class="screen">
+    <div class="progress-text"><span id="questionNumber">1</span> / 21</div>
+    <div class="progress-bar"><div id="progressFill"></div></div>
+    <div class="question-card">
+        <div class="question-label">QUESTION <span id="questionIndex">01</span></div>
+        <h2 id="questionText"></h2>
+        <div id="answers" class="answers"></div>
+        <div id="textAnswer" class="text-answer hidden">
+            <input id="writtenAnswer" type="text" placeholder="Type your answer..." autocomplete="off">
+            <p>Press Enter when you're ready 👀</p>
+        </div>
+    </div>
+</section>
+
+<section id="final" class="screen">
+    <div class="final-heart">♡</div>
+    <p class="final-small">You made it to the end. ❤️</p>
+    <h1>One last thing...</h1>
+    <div class="final-message">
+        <p><strong>Baby,</strong> I wish I could be there right now, sitting beside you while you read this. I wish I could see your face, pull you into the biggest hug, and just hold you for a while. 🫂</p>
+        <p><strong>Baby,</strong> I wish I could make you feel, even for a moment, how loved you really are. You mean the world to me, and I don't think I could ever find enough words to properly explain how much you matter to me.</p>
+        <p><strong>Baby,</strong> you're way more beautiful than you give yourself credit for. You're beautiful, my lady. ❤️ And I will always love you. With you, there is no bad angle. Every angle you make beautiful. Somehow, you make every picture beautiful just by being in it.</p>
+        <p><strong>Baby,</strong> sometimes I wish I could just take all the distance between us and throw it away for one day. No screens, no waiting, no miles between us. Just you and me, together, and one ridiculously long hug. 🫂</p>
+        <p><strong>Baby,</strong> I wish I could send you pictures of myself too, but I don't have a good camera right now 😭. But I'll wait. And the second I get a better phone, you BET I'm going to be sending you random pictures all the time, baby. 😂❤️</p>
+        <p><strong>Baby,</strong> your happiness matters to me. Your smile matters to me. The little things you do matter to me. Even the things you probably don't realize I notice, I notice them.</p>
+        <p><strong>Baby,</strong> I love your smile. I love your laugh. I love your little ways of being you. I love the person behind all of it.</p>
+        <p><strong>Baby,</strong> if you ever have a day where you forget how special you are, come back to this little website and remember that there is someone who thought you were worth making an entire 21-question website for. 😭❤️</p>
+        <p><strong>Baby,</strong> if I could give you one thing right now, it wouldn't be anything fancy.</p>
+        <h2>I'd just give you a hug, hold you close, and make sure you knew that you are loved. 🫂❤️</h2>
+        <p><strong>Baby, you mean more to me than you know.</strong></p>
+        <p><strong>Baby,</strong> I'll keep choosing you, loving you, and finding new reasons to smile because of you. ❤️</p>
+        <p class="ending">Made for you, because you're beautiful. 🌙❤️</p>
+
+        <div class="send-area">
+            <button id="sendAnswers" class="main-button">Send My Answers ❤️</button>
+            <p id="sendStatus" class="send-status">This creates a small file containing your answers so you can send it to me.</p>
+        </div>
+    </div>
+</section>
+
+</main>
+
+<script>
+const questions = [
+{question:"What was the first little thing about me that caught your attention? 👀❤️",choices:["My smile","The way I talked","My personality","Something you still can't explain ❤️"]},
+{question:"Be honest... who do you think fell first? 😭",choices:["You did","I did","We both did","We accidentally fell together 💀❤️"]},
+{question:"What do I do that makes you smile without even trying? 🥹",choices:["Make you laugh","Randomly check on you","Say something stupid 😭","Just being myself"]},
+{question:"If we could magically remove the distance for one day, what would you want us to do first? 🥹",choices:["Hug for way too long 🫂","Go somewhere together","Just sit and talk","Honestly... I don't think I'd let you leave 😭❤️"]},
+{question:"Which one of these would make you think of me instantly? 👀❤️",choices:["A song 🎵","A random inside joke","Someone saying something I would say 😭","A completely random thing that somehow reminds you of me"]},
+{question:"What do you think is my biggest weakness when it comes to you? 👀",choices:["I can't stay mad at you","I worry about you too much","I always want to make you happy","You can make me smile way too easily 😭❤️"]},
+{question:"What's something I do that you secretly find adorable? 🥹",choices:["My reactions","The way I talk","When I get excited about something","When I'm trying to make you happy ❤️"]},
+{question:"If our relationship had a little symbol, what would it be? ✨",choices:["❤️","🌙","🫂","Something only we would understand"]},
+{question:"If we could make one memory together right now, what would you choose? 🌎",choices:["A random adventure","A quiet night together","A day full of laughter","Something we'd remember forever ❤️"]},
+{question:"What's one thing about us that you hope never changes? 🥹",choices:["How comfortable we are together","How we make each other laugh","How we care about each other","The little things that make us us ❤️"]},
+{question:"What's your favorite way I show you that I care? ❤️",choices:["Checking on you","Listening to you","Making you laugh","Being there when you need me"]},
+{question:"If you could pause one moment with me and stay there a little longer, what kind of moment would it be? 🌙",choices:["When we're laughing","When we're talking late","When everything feels peaceful","Any moment where it's just us ❤️"]},
+{question:"What do you think I love the most about your body? 👀❤️",text:true},
+{question:"What's something about me you think you'll never get tired of? 🥹",choices:["My voice","My random thoughts","My jokes","Just having me around ❤️"]},
+{question:"If we had a whole night with nothing to worry about, what would you want to do with me? 🌙",choices:["Talk for hours","Watch something together","Go somewhere and explore","Stay together until we fall asleep ❤️"]},
+{question:"What's one tiny thing about us that makes you think, 'yeah... that's so us'? 😭❤️",choices:["Our inside jokes","The way we talk","Our random conversations","Something nobody else would understand"]},
+{question:"If you could keep one thing from us in a little box forever, what would you keep? 🎁",choices:["Our funniest memory","Our sweetest conversation","A picture of us","The feeling of being loved by each other ❤️"]},
+{question:"If you had to describe what being with me feels like using one choice... 🥹",choices:["Home","Peace","Happiness","A beautiful kind of chaos 😭❤️"]},
+{question:"If I asked you for one thing right now, what would you give me? 🫂",choices:["A hug","A kiss","Your biggest smile","\"Whatever you want, silly\" ❤️"]},
+{question:"Last one... and think about this one for a second. ❤️ If you could choose one thing for us to have more of, what would it be?",choices:["More laughs together 😂","More memories 🌎","More time together 🫂","More of us ❤️"]},
+{question:"If you could do anything to me, what would it be? 👀❤️",text:true}
+];
+
+let currentQuestion=0,userAnswers=[];
+const intro=document.getElementById("intro"),quiz=document.getElementById("quiz"),final=document.getElementById("final");
+const startButton=document.getElementById("startButton"),questionText=document.getElementById("questionText");
+const questionNumber=document.getElementById("questionNumber"),questionIndex=document.getElementById("questionIndex");
+const answersContainer=document.getElementById("answers"),textAnswer=document.getElementById("textAnswer");
+const writtenAnswer=document.getElementById("writtenAnswer"),progressFill=document.getElementById("progressFill");
+const backgroundMusic=document.getElementById("backgroundMusic");
+
+function showScreen(screen){
+    document.querySelectorAll(".screen").forEach(e=>e.classList.remove("active"));
+    screen.classList.add("active");
+}
+
+startButton.addEventListener("click",()=>{
+    currentQuestion=0; userAnswers=[];
+    if(backgroundMusic){
+        backgroundMusic.volume=.5;
+        backgroundMusic.play().catch(e=>console.log("Music could not start:",e));
+    }
+    showScreen(quiz); displayQuestion();
+});
+
+function displayQuestion(){
+    const current=questions[currentQuestion];
+    questionText.textContent=current.question;
+    questionNumber.textContent=currentQuestion+1;
+    questionIndex.textContent=String(currentQuestion+1).padStart(2,"0");
+    progressFill.style.width=`${((currentQuestion+1)/questions.length)*100}%`;
+    answersContainer.innerHTML="";
+    textAnswer.classList.add("hidden");
+    writtenAnswer.value="";
+    if(current.text){
+        textAnswer.classList.remove("hidden");
+        setTimeout(()=>writtenAnswer.focus(),300);
+        return;
+    }
+    current.choices.forEach(choice=>{
+        const button=document.createElement("button");
+        button.className="answer-button";
+        button.textContent=choice;
+        button.addEventListener("click",()=>saveAnswer(choice));
+        answersContainer.appendChild(button);
+    });
+}
+
+function saveAnswer(answer){
+    userAnswers.push({questionNumber:currentQuestion+1,question:questions[currentQuestion].question,answer});
+    localStorage.setItem("girlfriendQuizAnswers",JSON.stringify(userAnswers));
+    if(currentQuestion===12){showLoveReveal();return;}
+    goToNextQuestion();
+}
+
+function showLoveReveal(){
+    answersContainer.innerHTML=""; textAnswer.classList.add("hidden");
+    questionText.innerHTML=`<div style="color:#ff91c9;font-size:13px;letter-spacing:3px;margin-bottom:22px">WHAT I ACTUALLY THINK ❤️</div><div style="font-size:32px;line-height:1.5">Nothing.<br>I love everything about you. ❤️</div>`;
+    setTimeout(()=>{currentQuestion++;displayQuestion()},3500);
+}
+
+function goToNextQuestion(){
+    currentQuestion++;
+    if(currentQuestion>=questions.length){finishQuiz();return}
+    setTimeout(displayQuestion,250);
+}
+
+writtenAnswer.addEventListener("keydown",event=>{
+    if(event.key!=="Enter")return;
+    event.preventDefault();
+    const answer=writtenAnswer.value.trim();
+    if(!answer){writtenAnswer.focus();return}
+    saveAnswer(answer);
+});
+
+function finishQuiz(){showScreen(final);progressFill.style.width="100%"}
+
+document.getElementById("sendAnswers").addEventListener("click",()=>{
+    if(userAnswers.length<questions.length){
+        document.getElementById("sendStatus").textContent="Finish all 21 questions first ❤️";
+        return;
+    }
+    const date=new Date().toLocaleString();
+    let content="OUR STORY ❤️\nHer Answers\n\nCompleted: "+date+"\n\n";
+    userAnswers.forEach(item=>{
+        content+="QUESTION "+String(item.questionNumber).padStart(2,"0")+"\n";
+        content+=item.question+"\n";
+        content+="ANSWER: "+item.answer+"\n\n";
+    });
+    const blob=new Blob([content],{type:"text/plain;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="her-answers.txt";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    document.getElementById("sendStatus").textContent="Done ❤️ Send the downloaded “her-answers.txt” file back to me.";
+});
+</script>
+</body>
+</html>
+'''
+
+path = Path("/mnt/data/OurStory.html")
+path.write_text(html, encoding="utf-8")
+print(f"Created: {path}")
+from pathlib import Path
+
+html = r'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Our Story ❤️</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;overflow:hidden;background:radial-gradient(circle at 20% 20%,rgba(150,100,255,.15),transparent 35%),radial-gradient(circle at 80% 80%,rgba(255,100,180,.12),transparent 35%),#080812;color:white;font-family:"Segoe UI",Arial,sans-serif}
+body::before{content:"";position:fixed;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.8) 1px,transparent 1px);background-size:90px 90px;opacity:.12;pointer-events:none}
+.container{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:25px}
+.screen{width:min(700px,95vw);text-align:center;position:absolute;opacity:0;transform:translateY(25px);pointer-events:none;transition:opacity .6s ease,transform .6s ease}
+.screen.active{opacity:1;transform:translateY(0);pointer-events:auto}
+.heart,.final-heart{font-size:75px;color:#ff8fc7;text-shadow:0 0 20px rgba(255,100,190,.8),0 0 50px rgba(255,100,190,.4);margin-bottom:25px;animation:floating 3s ease-in-out infinite}
+@keyframes floating{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+h1{font-size:clamp(32px,6vw,52px);font-weight:600;margin-bottom:18px}
+.subtitle{color:#bcbcd0;font-size:18px;line-height:1.7;margin-bottom:35px}
+.main-button{border:none;padding:15px 40px;border-radius:999px;background:linear-gradient(135deg,#ff72b6,#a978ff);color:white;font-size:17px;font-weight:600;cursor:pointer;box-shadow:0 0 25px rgba(255,100,190,.3);transition:.25s ease}
+.main-button:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 0 35px rgba(255,100,190,.5)}
+.progress-text{color:#aaaabd;font-size:14px;margin-bottom:10px}
+.progress-bar{width:100%;height:5px;background:rgba(255,255,255,.08);border-radius:999px;margin-bottom:25px;overflow:hidden}
+#progressFill{width:4.76%;height:100%;background:linear-gradient(90deg,#ff72b6,#a978ff);transition:width .5s ease}
+.question-card{padding:40px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:28px;backdrop-filter:blur(18px);box-shadow:0 20px 80px rgba(0,0,0,.35)}
+.question-label{color:#ff91c9;font-size:12px;letter-spacing:3px;margin-bottom:18px}
+.question-card h2{font-size:clamp(23px,4vw,32px);line-height:1.35;margin-bottom:30px}
+.answers{display:grid;gap:12px}
+.answer-button{width:100%;padding:17px 20px;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:rgba(255,255,255,.05);color:white;font-size:16px;cursor:pointer;transition:.2s ease}
+.answer-button:hover{background:rgba(255,120,190,.12);border-color:rgba(255,120,190,.4);transform:translateY(-2px)}
+.answer-button:active{transform:scale(.98)}
+.text-answer input{width:100%;padding:17px 20px;border-radius:15px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25);color:white;outline:none;font-size:16px;transition:.2s ease}
+.text-answer input:focus{border-color:#ff82bd;box-shadow:0 0 20px rgba(255,100,180,.15)}
+.text-answer p{margin-top:12px;color:#88889c;font-size:13px}
+.hidden{display:none}
+.final-heart{margin-bottom:10px}
+.final-small{color:#ff91c9;letter-spacing:2px;font-size:14px;margin-bottom:20px}
+.final-message{color:#c8c8d8;font-size:17px;line-height:1.8}
+.final-message p{margin-bottom:20px}
+.final-message h2{color:white;font-size:clamp(25px,5vw,38px);line-height:1.4;margin:30px 0;text-shadow:0 0 25px rgba(255,100,190,.3)}
+.final-message .ending{color:#ff9bc9;font-size:20px}
+#final{max-height:90vh;overflow-y:auto;padding:20px 10px 40px}
+#final::-webkit-scrollbar{width:6px}
+#final::-webkit-scrollbar-track{background:transparent}
+#final::-webkit-scrollbar-thumb{background:rgba(255,145,201,.35);border-radius:10px}
+.send-area{margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,255,.08)}
+.send-status{margin-top:12px;color:#aaaabd;font-size:13px}
+@media(max-width:600px){.question-card{padding:25px 18px}.question-card h2{font-size:23px}.answer-button{padding:15px}}
+</style>
+</head>
+<body>
+<div class="stars"></div>
+
+<audio id="backgroundMusic" loop>
+    <source src="our-song.mp3" type="audio/mpeg">
+</audio>
+
+<main class="container">
+
+<section id="intro" class="screen active">
+    <div class="heart">♡</div>
+    <h1>I made something for you</h1>
+    <p class="subtitle">21 little questions.<br>No cheating 👀❤️</p>
+    <button id="startButton" class="main-button">Start</button>
+</section>
+
+<section id="quiz" class="screen">
+    <div class="progress-text"><span id="questionNumber">1</span> / 21</div>
+    <div class="progress-bar"><div id="progressFill"></div></div>
+    <div class="question-card">
+        <div class="question-label">QUESTION <span id="questionIndex">01</span></div>
+        <h2 id="questionText"></h2>
+        <div id="answers" class="answers"></div>
+        <div id="textAnswer" class="text-answer hidden">
+            <input id="writtenAnswer" type="text" placeholder="Type your answer..." autocomplete="off">
+            <p>Press Enter when you're ready 👀</p>
+        </div>
+    </div>
+</section>
+
+<section id="final" class="screen">
+    <div class="final-heart">♡</div>
+    <p class="final-small">You made it to the end. ❤️</p>
+    <h1>One last thing...</h1>
+    <div class="final-message">
+        <p><strong>Baby,</strong> I wish I could be there right now, sitting beside you while you read this. I wish I could see your face, pull you into the biggest hug, and just hold you for a while. 🫂</p>
+        <p><strong>Baby,</strong> I wish I could make you feel, even for a moment, how loved you really are. You mean the world to me, and I don't think I could ever find enough words to properly explain how much you matter to me.</p>
+        <p><strong>Baby,</strong> you're way more beautiful than you give yourself credit for. You're beautiful, my lady. ❤️ And I will always love you. With you, there is no bad angle. Every angle you make beautiful. Somehow, you make every picture beautiful just by being in it.</p>
+        <p><strong>Baby,</strong> sometimes I wish I could just take all the distance between us and throw it away for one day. No screens, no waiting, no miles between us. Just you and me, together, and one ridiculously long hug. 🫂</p>
+        <p><strong>Baby,</strong> I wish I could send you pictures of myself too, but I don't have a good camera right now 😭. But I'll wait. And the second I get a better phone, you BET I'm going to be sending you random pictures all the time, baby. 😂❤️</p>
+        <p><strong>Baby,</strong> your happiness matters to me. Your smile matters to me. The little things you do matter to me. Even the things you probably don't realize I notice, I notice them.</p>
+        <p><strong>Baby,</strong> I love your smile. I love your laugh. I love your little ways of being you. I love the person behind all of it.</p>
+        <p><strong>Baby,</strong> if you ever have a day where you forget how special you are, come back to this little website and remember that there is someone who thought you were worth making an entire 21-question website for. 😭❤️</p>
+        <p><strong>Baby,</strong> if I could give you one thing right now, it wouldn't be anything fancy.</p>
+        <h2>I'd just give you a hug, hold you close, and make sure you knew that you are loved. 🫂❤️</h2>
+        <p><strong>Baby, you mean more to me than you know.</strong></p>
+        <p><strong>Baby,</strong> I'll keep choosing you, loving you, and finding new reasons to smile because of you. ❤️</p>
+        <p class="ending">Made for you, because you're beautiful. 🌙❤️</p>
+
+        <div class="send-area">
+            <button id="sendAnswers" class="main-button">Send My Answers ❤️</button>
+            <p id="sendStatus" class="send-status">This creates a small file containing your answers so you can send it to me.</p>
+        </div>
+    </div>
+</section>
+
+</main>
+
+<script>
+const questions = [
+{question:"What was the first little thing about me that caught your attention? 👀❤️",choices:["My smile","The way I talked","My personality","Something you still can't explain ❤️"]},
+{question:"Be honest... who do you think fell first? 😭",choices:["You did","I did","We both did","We accidentally fell together 💀❤️"]},
+{question:"What do I do that makes you smile without even trying? 🥹",choices:["Make you laugh","Randomly check on you","Say something stupid 😭","Just being myself"]},
+{question:"If we could magically remove the distance for one day, what would you want us to do first? 🥹",choices:["Hug for way too long 🫂","Go somewhere together","Just sit and talk","Honestly... I don't think I'd let you leave 😭❤️"]},
+{question:"Which one of these would make you think of me instantly? 👀❤️",choices:["A song 🎵","A random inside joke","Someone saying something I would say 😭","A completely random thing that somehow reminds you of me"]},
+{question:"What do you think is my biggest weakness when it comes to you? 👀",choices:["I can't stay mad at you","I worry about you too much","I always want to make you happy","You can make me smile way too easily 😭❤️"]},
+{question:"What's something I do that you secretly find adorable? 🥹",choices:["My reactions","The way I talk","When I get excited about something","When I'm trying to make you happy ❤️"]},
+{question:"If our relationship had a little symbol, what would it be? ✨",choices:["❤️","🌙","🫂","Something only we would understand"]},
+{question:"If we could make one memory together right now, what would you choose? 🌎",choices:["A random adventure","A quiet night together","A day full of laughter","Something we'd remember forever ❤️"]},
+{question:"What's one thing about us that you hope never changes? 🥹",choices:["How comfortable we are together","How we make each other laugh","How we care about each other","The little things that make us us ❤️"]},
+{question:"What's your favorite way I show you that I care? ❤️",choices:["Checking on you","Listening to you","Making you laugh","Being there when you need me"]},
+{question:"If you could pause one moment with me and stay there a little longer, what kind of moment would it be? 🌙",choices:["When we're laughing","When we're talking late","When everything feels peaceful","Any moment where it's just us ❤️"]},
+{question:"What do you think I love the most about your body? 👀❤️",text:true},
+{question:"What's something about me you think you'll never get tired of? 🥹",choices:["My voice","My random thoughts","My jokes","Just having me around ❤️"]},
+{question:"If we had a whole night with nothing to worry about, what would you want to do with me? 🌙",choices:["Talk for hours","Watch something together","Go somewhere and explore","Stay together until we fall asleep ❤️"]},
+{question:"What's one tiny thing about us that makes you think, 'yeah... that's so us'? 😭❤️",choices:["Our inside jokes","The way we talk","Our random conversations","Something nobody else would understand"]},
+{question:"If you could keep one thing from us in a little box forever, what would you keep? 🎁",choices:["Our funniest memory","Our sweetest conversation","A picture of us","The feeling of being loved by each other ❤️"]},
+{question:"If you had to describe what being with me feels like using one choice... 🥹",choices:["Home","Peace","Happiness","A beautiful kind of chaos 😭❤️"]},
+{question:"If I asked you for one thing right now, what would you give me? 🫂",choices:["A hug","A kiss","Your biggest smile","\"Whatever you want, silly\" ❤️"]},
+{question:"Last one... and think about this one for a second. ❤️ If you could choose one thing for us to have more of, what would it be?",choices:["More laughs together 😂","More memories 🌎","More time together 🫂","More of us ❤️"]},
+{question:"If you could do anything to me, what would it be? 👀❤️",text:true}
+];
+
+let currentQuestion=0,userAnswers=[];
+const intro=document.getElementById("intro"),quiz=document.getElementById("quiz"),final=document.getElementById("final");
+const startButton=document.getElementById("startButton"),questionText=document.getElementById("questionText");
+const questionNumber=document.getElementById("questionNumber"),questionIndex=document.getElementById("questionIndex");
+const answersContainer=document.getElementById("answers"),textAnswer=document.getElementById("textAnswer");
+const writtenAnswer=document.getElementById("writtenAnswer"),progressFill=document.getElementById("progressFill");
+const backgroundMusic=document.getElementById("backgroundMusic");
+
+function showScreen(screen){
+    document.querySelectorAll(".screen").forEach(e=>e.classList.remove("active"));
+    screen.classList.add("active");
+}
+
+startButton.addEventListener("click",()=>{
+    currentQuestion=0; userAnswers=[];
+    if(backgroundMusic){
+        backgroundMusic.volume=.5;
+        backgroundMusic.play().catch(e=>console.log("Music could not start:",e));
+    }
+    showScreen(quiz); displayQuestion();
+});
+
+function displayQuestion(){
+    const current=questions[currentQuestion];
+    questionText.textContent=current.question;
+    questionNumber.textContent=currentQuestion+1;
+    questionIndex.textContent=String(currentQuestion+1).padStart(2,"0");
+    progressFill.style.width=`${((currentQuestion+1)/questions.length)*100}%`;
+    answersContainer.innerHTML="";
+    textAnswer.classList.add("hidden");
+    writtenAnswer.value="";
+    if(current.text){
+        textAnswer.classList.remove("hidden");
+        setTimeout(()=>writtenAnswer.focus(),300);
+        return;
+    }
+    current.choices.forEach(choice=>{
+        const button=document.createElement("button");
+        button.className="answer-button";
+        button.textContent=choice;
+        button.addEventListener("click",()=>saveAnswer(choice));
+        answersContainer.appendChild(button);
+    });
+}
+
+function saveAnswer(answer){
+    userAnswers.push({questionNumber:currentQuestion+1,question:questions[currentQuestion].question,answer});
+    localStorage.setItem("girlfriendQuizAnswers",JSON.stringify(userAnswers));
+    if(currentQuestion===12){showLoveReveal();return;}
+    goToNextQuestion();
+}
+
+function showLoveReveal(){
+    answersContainer.innerHTML=""; textAnswer.classList.add("hidden");
+    questionText.innerHTML=`<div style="color:#ff91c9;font-size:13px;letter-spacing:3px;margin-bottom:22px">WHAT I ACTUALLY THINK ❤️</div><div style="font-size:32px;line-height:1.5">Nothing.<br>I love everything about you. ❤️</div>`;
+    setTimeout(()=>{currentQuestion++;displayQuestion()},3500);
+}
+
+function goToNextQuestion(){
+    currentQuestion++;
+    if(currentQuestion>=questions.length){finishQuiz();return}
+    setTimeout(displayQuestion,250);
+}
+
+writtenAnswer.addEventListener("keydown",event=>{
+    if(event.key!=="Enter")return;
+    event.preventDefault();
+    const answer=writtenAnswer.value.trim();
+    if(!answer){writtenAnswer.focus();return}
+    saveAnswer(answer);
+});
+
+function finishQuiz(){showScreen(final);progressFill.style.width="100%"}
+
+document.getElementById("sendAnswers").addEventListener("click",()=>{
+    if(userAnswers.length<questions.length){
+        document.getElementById("sendStatus").textContent="Finish all 21 questions first ❤️";
+        return;
+    }
+    const date=new Date().toLocaleString();
+    let content="OUR STORY ❤️\nHer Answers\n\nCompleted: "+date+"\n\n";
+    userAnswers.forEach(item=>{
+        content+="QUESTION "+String(item.questionNumber).padStart(2,"0")+"\n";
+        content+=item.question+"\n";
+        content+="ANSWER: "+item.answer+"\n\n";
+    });
+    const blob=new Blob([content],{type:"text/plain;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="her-answers.txt";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    document.getElementById("sendStatus").textContent="Done ❤️ Send the downloaded “her-answers.txt” file back to me.";
+});
+</script>
+</body>
+</html>
+'''
+
+path = Path("/mnt/data/OurStory.html")
+path.write_text(html, encoding="utf-8")
+print(f"Created: {path}")
